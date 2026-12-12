@@ -152,20 +152,14 @@ def has_metal_sources(seed_dir: str | Path) -> bool:
 def default_seed_root() -> Path:
     """Return the folder holding persistent build seeds.
 
-    Respects DM_SEED_CACHE_DIR if set, otherwise defaulting to the platform-specific
-    application support directory under 'nxnative/build-seeds'.
+    Respects DM_SEED_CACHE_DIR if set, otherwise `nxnative/build-seeds` under the launcher's
+    portable data root (see `nspb_qt/app_paths.py`).
     """
     if env_dir := os.environ.get('DM_SEED_CACHE_DIR'):
         return Path(env_dir)
 
-    if sys.platform == 'win32' or os.name == 'nt':
-        base = Path(os.environ.get('LOCALAPPDATA') or os.environ.get('APPDATA') or Path.home() / 'AppData' / 'Local')
-    elif sys.platform == 'darwin':
-        base = Path.home() / 'Library' / 'Application Support'
-    else:
-        base = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
-
-    return base / 'nxnative' / 'build-seeds'
+    from . import app_paths
+    return app_paths.data_root() / 'nxnative' / 'build-seeds'
 
 
 def supports_build_seed(repo_path: str | Path | None) -> bool:

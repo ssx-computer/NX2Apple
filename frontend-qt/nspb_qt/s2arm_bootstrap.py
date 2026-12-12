@@ -411,18 +411,21 @@ def ensure_dotnet_for_s2arm(
         return dn, True, ''
 
     run_env = env_with_git_proxy_safety(env)
+    from . import app_paths
+    install_dir = str(app_paths.dotnet_dir())
+    run_env['NSPB_DOTNET_INSTALL'] = install_dir
     if win:
         ps_cmd = (
             "$ProgressPreference='SilentlyContinue'; "
             "$p=Join-Path $env:TEMP 'dotnet-install.ps1'; "
             "Invoke-WebRequest -UseBasicParsing -Uri 'https://dot.net/v1/dotnet-install.ps1' -OutFile $p; "
-            "& $p -Channel 10.0 -InstallDir (Join-Path $env:LOCALAPPDATA 'Microsoft\\dotnet') -NoPath"
+            "& $p -Channel 10.0 -InstallDir $env:NSPB_DOTNET_INSTALL -NoPath"
         )
         argv = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps_cmd]
     else:
         sh_cmd = (
             'curl -fsSL https://dot.net/v1/dotnet-install.sh | '
-            'bash -s -- --channel 10.0 --install-dir "$HOME/.dotnet" --no-path'
+            'bash -s -- --channel 10.0 --install-dir "$NSPB_DOTNET_INSTALL" --no-path'
         )
         argv = ['/bin/bash', '-c', sh_cmd]
 

@@ -81,7 +81,7 @@ class DefenderResult:
 
 
 def app_data_root() -> Path:
-    """`%LOCALAPPDATA%\\NS Port Builder` — holds `tools/`, `git/`, `logs/`, and `shell/`."""
+    """`<install>\\data` (or `NSPB_DATA_DIR`) — holds `tools/`, `git/`, `logs/`, `shim/`, `tmp/`."""
     return tc.tools_dir().parent
 
 
@@ -333,8 +333,9 @@ def clear_recorded_state() -> None:
 def resolve_compiler_processes(*, repo_dir: str = '') -> list[str]:
     """Return full executable paths for the app-managed toolchain and compiler binaries.
 
-    Never returns bare process names: every entry is an explicit path under `%LOCALAPPDATA%\\NS
-    Port Builder`, the user-selected Metal toolchain folder, or the checkout/engine directory.
+    Never returns bare process names: every entry is an explicit path under the portable data
+    folder (`app_data_root()`), the user-selected Metal toolchain folder, or the checkout/engine
+    directory.
     """
     t_dir = tc.tools_dir()
     app_root = app_data_root()
@@ -365,6 +366,10 @@ def resolve_compiler_processes(*, repo_dir: str = '') -> list[str]:
         if (dn_cfg and is_safe_exclusion_dir(dn_cfg))
         else _join(t_dir, f'dotnet-{tc.DOTNET_VERSION}')
     )
+    if not Path(dn_dir).is_dir():
+        portable_dn = app_root / 'dotnet'
+        if portable_dn.is_dir():
+            dn_dir = _norm_win_path(portable_dn)
 
     llvm_cfg = tc.setting('llvm_dir') or os.environ.get(tc.ENV_LLVM)
     if llvm_cfg and is_safe_exclusion_dir(llvm_cfg):
@@ -455,8 +460,8 @@ def collect_exclusions(
 ) -> tuple[list[str], list[str]]:
     """Build the deduplicated `(folder_paths, compiler_processes)` list to exclude.
 
-    - Always includes `%LOCALAPPDATA%\\NS Port Builder` (holds the app-managed Python,
-      LLVM-MinGW, .NET, iPhoneOS SDK, and shell cache).
+    - Always includes the portable data folder (`app_data_root()`: the app-managed Python,
+      LLVM-MinGW, .NET, iPhoneOS SDK, logs, tmp and shell cache).
     - Includes the app installation / checkout directory, custom shell cache, library
       games folder, output folder, and active `<tid>_build` work folder when safe.
     - When `base_dir` is a broad directory like `Downloads` or `Desktop`, `is_safe_exclusion_dir`

@@ -9,6 +9,7 @@ from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtWidgets import QApplication
 
 from .model import Model
+from . import app_paths
 from .platform_util import IS_WIN, hide_console_for_children
 from .style import STYLE, ensure_app_theme, load_font
 from .ui import MainWindow
@@ -24,6 +25,9 @@ def app_icon() -> QIcon:
 
 
 def main() -> int:
+    # Keep TEMP/TMP inside the portable data folder (app_paths) before anything creates a
+    # scratch file, and before any child inherits the environment.
+    app_paths.configure_process_temp()
     # Before anything can spawn a child: on Windows every subprocess would otherwise open its own
     # console window (see the docstring — this is the "black window, nothing happens" report).
     hide_console_for_children()

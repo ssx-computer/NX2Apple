@@ -50,3 +50,9 @@ frontend/NX2Apple.app/
 # Local public artwork for the Nintendo screenshot demo.
 /frontend-ios/Demo/ReviewCatalog/*
 !/frontend-ios/Demo/ReviewCatalog/README.md
+
+# The launcher's portable toolchain, SDKs, venv, logs and temporary build files (frontend-qt/nspb_qt/app_paths.py).
+# Downloads of LLVM-MinGW, .NET, the iPhoneOS SDK and the venv; never committed.
+/frontend-qt/data/
+/data/
+

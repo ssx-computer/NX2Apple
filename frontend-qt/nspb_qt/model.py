@@ -53,6 +53,7 @@ from . import app_update
 from . import archive_guard as ag
 from . import build_failure as bf
 from . import build_notes
+from . import app_paths
 from . import build_queue as bq
 from . import engine
 from . import input_staging
@@ -415,15 +416,9 @@ class Model(QObject):
         # copying text out of the window. One file per run, overwritten at start; the path is shown
         # in the log's first line so it can be found.
         try:
-            # LOCALAPPDATA is set on every normal Windows session, but a stripped environment
-            # (a service, a scheduled task, this project's own test harness) may lack it: fall
-            # back to the home directory rather than failing to start over a log file.
-            if pu.IS_WIN:
-                root = Path(os.environ.get('LOCALAPPDATA') or (Path.home() / 'AppData' / 'Local'))
-                base = root / 'NS Port Builder' / 'logs'
-            else:
-                base = Path.home() / 'Library' / 'Logs' / 'NS Port Builder'
-            base.mkdir(parents=True, exist_ok=True)
+            # The log lives with the rest of the app's state under NSPB_DATA_DIR, not on the
+            # system drive. A read-only checkout falls back to no file instead of failing to start.
+            base = app_paths.make_dir(app_paths.logs_dir())
             self.log_path = base / 'last-run.log'
             self.log_path.write_text('', encoding='utf-8')
         except OSError:

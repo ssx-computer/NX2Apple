@@ -30,6 +30,7 @@ import ctypes
 import os
 from pathlib import Path
 import pickle
+import sys
 import tempfile
 import threading
 import weakref
@@ -216,6 +217,21 @@ def _usable_dir(path: Path) -> bool:
         return False
 
 
+def _portable_data_root(env: dict[str, str] | None = None) -> Path:
+    """`<install>\\data`, matching `nspb_qt.app_paths.data_root()` (no package import here)."""
+    src = env if env is not None else os.environ
+    override = (src.get('NSPB_DATA_DIR') or '').strip()
+    if override:
+        p = Path(os.path.expandvars(override)).expanduser()
+        return p if p.is_absolute() else (Path.cwd() / p)
+    if getattr(sys, 'frozen', False):
+        base = Path(sys.executable).resolve().parent
+    else:
+        meipass = getattr(sys, '_MEIPASS', None)
+        base = Path(meipass).resolve().parent if meipass else Path(__file__).resolve().parents[3]
+    return base / 'data'
+
+
 def win_build_tmp_root(
     *,
     require_ascii_no_space: bool = False,
@@ -223,17 +239,16 @@ def win_build_tmp_root(
 ) -> Path | None:
     """Return a Defender-excluded Windows build temp root, safely falling back for ASCII tools.
 
-    Prefers `%LOCALAPPDATA%\\NS Port Builder\\tmp` (already inside `defender.app_data_root()`).
+    Prefers `<install>\\data\\tmp` (already inside `defender.app_data_root()`), so a build's
+    scratch files stay beside the checkout instead of filling the system drive.
     When `require_ascii_no_space=True` (for `TMP`/`TEMP` consumed by `metal.exe` and
-    `shim._resolve()`), converts to an 8.3 short path first so `NS Port Builder` and non-ASCII
-    usernames stay space-free and ASCII. If short names are disabled or the path still contains
-    spaces or non-ASCII characters, falls back to space-free ASCII system/public temp folders
-    instead of breaking `shim._resolve()`.
+    `shim._resolve()`), converts to an 8.3 short path first so folder names with spaces and
+    non-ASCII usernames stay space-free and ASCII. If short names are disabled or the path still
+    contains spaces or non-ASCII characters, falls back to space-free ASCII system/public temp
+    folders instead of breaking `shim._resolve()`.
     """
     src_env = env if env is not None else os.environ
-    local_app = (src_env.get('LOCALAPPDATA') or '').strip()
-    base_app = Path(local_app) if local_app else (Path.home() / 'AppData' / 'Local')
-    defender_tmp = base_app / 'NS Port Builder' / 'tmp'
+    defender_tmp = _portable_data_root(env) / 'tmp'
     if _usable_dir(defender_tmp):
         short_tmp = _win_short_path(defender_tmp)
         if not require_ascii_no_space:

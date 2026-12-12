@@ -498,13 +498,8 @@ def default_upstreams_root() -> Path:
     """Return the managed directory holding downloaded external upstream trees."""
     if env_dir := os.environ.get('NX2APPLE_UPSTREAMS_DIR'):
         return Path(env_dir)
-    if sys.platform == 'win32' or os.name == 'nt':
-        base = Path(os.environ.get('LOCALAPPDATA') or os.environ.get('APPDATA') or Path.home() / 'AppData' / 'Local')
-    elif sys.platform == 'darwin':
-        base = Path.home() / 'Library' / 'Application Support'
-    else:
-        base = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
-    return base / 'NX2Apple' / 'upstreams'
+    from . import app_paths
+    return app_paths.data_root() / 'upstreams'
 
 
 def available_upstreams(*, is_windows: bool | None = None) -> tuple[str, ...]:

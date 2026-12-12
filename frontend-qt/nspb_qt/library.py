@@ -24,6 +24,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
+from . import app_paths
 from . import archive_guard as ag
 from . import inputs as _inputs
 from . import known_banners as _kb
@@ -37,10 +38,7 @@ def default_state_dir() -> Path:
         return Path(env_dir)
     if os.environ.get('QT_QPA_PLATFORM') == 'offscreen':
         return Path(tempfile.gettempdir()) / f'nspb-offscreen-{os.getpid()}'
-    if pu.IS_WIN:
-        root = Path(os.environ.get('LOCALAPPDATA') or (Path.home() / 'AppData' / 'Local'))
-        return root / 'NS Port Builder'
-    return Path.home() / 'Library' / 'Application Support' / 'NS Port Builder'
+    return app_paths.data_root()
 
 _TID_RE = re.compile(r'\[([0-9A-Fa-f]{16})\]')
 _TID_ANY_RE = re.compile(r'(?<![0-9A-Fa-f])([0-9A-Fa-f]{16})(?![0-9A-Fa-f])')

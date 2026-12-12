@@ -144,7 +144,9 @@ def find_dotnet_for_s2arm(
     req_major = parsed_req[0] if parsed_req else 10
     if candidates is None:
         if win:
+            from . import app_paths
             cands = [
+                str(app_paths.dotnet_dir() / 'dotnet.exe'),
                 r'C:\Program Files\dotnet\dotnet.exe',
                 os.path.expandvars(r'%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe'),
             ]

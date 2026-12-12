@@ -1354,6 +1354,11 @@ def main(argv: list[str] | None = None) -> int:
     """Entry point: check the CLI, build the environment, patch, and run upstream."""
     argv = list(sys.argv[1:] if argv is None else argv)
     check_cli(argv)
+    if __package__:
+        from .. import app_paths
+    else:                                       # pragma: no cover - script mode
+        from nspb_qt import app_paths
+    app_paths.configure_process_temp()
     repo = repo_dir()
     if __package__:
         from .. import engine

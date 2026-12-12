@@ -233,6 +233,7 @@ jobs:
           # Mac launcher reads too) go into the bundle's l10n folder; nspb_qt/l10n.py looks for them there.
           PATHSEP=';'
           # --windowed: no console window. --name: the exe/bundle name.
+   # NSPB_DATA_DIR is left unset on purpose: the packaged app keeps its data in <exe folder>\data.
           # --collect-all PySide6 copies the whole PySide6 package and OVERRIDES
           # --exclude-module (measured: the package stayed 247 MB with 38 exclusions in
           # place). Collect only the modules this app imports, plus the platform plugin

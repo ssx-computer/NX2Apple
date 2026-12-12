@@ -1804,10 +1804,18 @@ class DotnetTest(unittest.TestCase):
 
         This was a real bug: LLVM unpacked into `_internal/.tools`, so every update threw away
         182 MB of toolchain. `bundled_tools_dir()` stays as a read-only fallback for people who
-        already have it there.
+        already have it there. Tools live in the portable `data` folder next to the checkout or
+        executable, not in `%LOCALAPPDATA%`, so a small system drive is left alone.
         """
-        with mock.patch.dict(os.environ, {'LOCALAPPDATA': '/tmp/fake-local'}):
-            self.assertEqual(tc.tools_dir(), Path('/tmp/fake-local/NS Port Builder/tools'))
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('NSPB_DATA_DIR', None)
+            self.assertEqual(tc.tools_dir(), tc.portable_root() / 'tools')
+            self.assertEqual(tc.tools_dir().parent.name, 'data')
+        with mock.patch.dict(os.environ, {'NSPB_DATA_DIR': r'D:\NX2Apple-data'}):
+            self.assertEqual(tc.tools_dir(), Path(r'D:\NX2Apple-data/tools'))
+            self.assertEqual(tc.sdk_cache_dir(), Path(r'D:\NX2Apple-data/sdks'))
+            self.assertEqual(tc.git_dir(), Path(r'D:\NX2Apple-data/git'))
+            self.assertEqual(tc.config_path(), Path(r'D:\NX2Apple-data/toolchain.json'))
         self.assertNotEqual(tc.tools_dir(), tc.bundled_tools_dir())
 
     def test_llvm_dir_finds_the_app_installed_copy(self) -> None:
@@ -2376,7 +2384,8 @@ class VenvWheelsTest(unittest.TestCase):
                 # Even when a caller passes the folder returned by install_python(), venv_base resolves python.exe
                 self.assertEqual(pu.venv_base(str(py_dir)), str(py_exe))
             with mock.patch.object(pu, 'IS_WIN', True), \
-                 mock.patch.dict(os.environ, {'LOCALAPPDATA': td}, clear=False):
+                 mock.patch.object(pu, 'app_paths', mock.Mock(tools_dir=lambda: Path(td) / 'NS Port Builder' / 'tools',
+                                                              venv_dir=lambda: Path(td) / 'venv')):
                 self.assertIn(str(py_exe), pu.python_candidates())
 
 

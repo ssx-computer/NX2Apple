@@ -1227,9 +1227,8 @@ _IS_WINDOWS = os.name == 'nt'
 
 
 def shim_dir() -> Path:
-    """Where the stand-ins live: inside the app's data folder, so no repository file changes."""
-    base = Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData' / 'Local'))
-    return base / 'NS Port Builder' / 'shim'
+    """Where the stand-ins live: inside the portable data folder, so no repository file changes."""
+    return tc.portable_root() / 'shim'
 
 
 def build_env(base: dict[str, str] | None = None, python_exe: str | None = None) -> dict[str, str]:

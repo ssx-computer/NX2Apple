@@ -143,8 +143,18 @@ row and **Install all missing**, and the rows it can fetch are .NET SDK, LLVM-Mi
 iPhoneOS SDK. What it cannot fetch is Apple's Metal Developer Tools (an Apple ID login) and the
 optional Vulkan/GL tools.
 
-Everything it downloads goes to `%LOCALAPPDATA%\NS Port Builder\tools`, outside the app folder, so
-updating the app (re-extracting its zip) does not throw the 182 MB LLVM archive away.
+Everything it downloads goes to `frontend-qt/data/tools` — **inside the checkout**, not
+`%LOCALAPPDATA%` and not any other folder on the system drive. That way a checkout with little
+space on C: stays off C:, and an update (re-extracting the zip) keeps the toolchain. The whole
+portable folder is `frontend-qt/data` (tools, SDKs, venv, logs, tmp, PortableGit and
+`toolchain.json`); to move it, for example to a drive with more room, set `NSPB_DATA_DIR`:
+
+```bat
+set NSPB_DATA_DIR=E:\nx2apple-data
+python -m nspb_qt
+```
+
+For the packaged Windows app, the folder is `<exe folder>\data`.
 
 Run this first if you prefer the command line. It lists what is missing and where to get it:
 
@@ -194,7 +204,7 @@ python -m nspb_qt.win.doctor
    `glslangValidator`), and zstd has releases on GitHub.
 
 If auto-detection picks the wrong folder, set it in
-`%LOCALAPPDATA%\NS Port Builder\toolchain.json`:
+`frontend-qt/data/toolchain.json` (or `%NSPB_DATA_DIR%\toolchain.json`):
 
 ```json
 {
@@ -222,10 +232,11 @@ over on errors alone would never have helped. The pinned SHA-256 is the only thi
 what gets unpacked: a mirror serving different bytes is rejected exactly like a corrupted
 download. Microsoft's CDN (the .NET SDK) is not mirrored, because it is fast enough on its own.
 
-**Where tools land.** `%LOCALAPPDATA%\NS Port Builder\tools`. Not inside the app folder: the app
-ships as a zip that gets re-extracted for every update, which would take 182 MB of LLVM with it.
-Older builds used `<app>\_internal\.tools` and that path is still read, so an existing install
-keeps working.
+**Where tools land.** `frontend-qt/data/tools` for a source run, `<exe folder>\data\tools` for the
+packaged app (see `nspb_qt/app_paths.py`). Not `%LOCALAPPDATA%`: a machine with little room on C:
+keeps its toolchain with the app. `NSPB_DATA_DIR` moves the whole `data` folder elsewhere.
+Older builds used `%LOCALAPPDATA%\NS Port Builder` and `<app>\_internal\.tools`; those paths are
+still read, so an existing install keeps working.
 
 **No console windows.** The app is a windowed process, so every child it started — git, clang,
 lld, the PortableGit self-extractor, and the repository's own Python scripts — used to get its

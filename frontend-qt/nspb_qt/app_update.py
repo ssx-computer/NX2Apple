@@ -19,6 +19,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
+from . import app_paths
 from . import archive_guard as ag
 
 #: Bump together with each release tag and `AppUpdateStore.appVersion` in Swift.
@@ -251,7 +252,7 @@ def check_digest(path: Path, expected: str | None) -> str:
 
 def fresh_staging_root(base_temp: Path | None = None) -> Path:
     """Return an empty staging directory for unpacking an update."""
-    root = (base_temp or Path(tempfile.gettempdir())) / 'nx2apple-update'
+    root = (base_temp or app_paths.tmp_dir()) / 'nx2apple-update'
     shutil.rmtree(root, ignore_errors=True)
     root.mkdir(parents=True, exist_ok=True)
     return root

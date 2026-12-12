@@ -17,6 +17,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from . import app_paths
+
 IS_WIN = sys.platform.startswith('win')
 IS_MAC = sys.platform == 'darwin'
 
@@ -115,8 +117,7 @@ def python_candidates(extra_candidates: list[str] | None = None) -> list[str]:
     """
     cands: list[str] = [venv_python()] + [c for c in (extra_candidates or []) if c]
     if IS_WIN:
-        local_app = Path(os.environ.get('LOCALAPPDATA', str(Path.home() / 'AppData' / 'Local')))
-        tools_root = local_app / 'NS Port Builder' / 'tools'
+        tools_root = app_paths.tools_dir()
         if tools_root.is_dir():
             for d in sorted(tools_root.glob('python-*'), reverse=True):
                 cands.append(str(d / 'python.exe'))
@@ -276,11 +277,8 @@ _ORIG_RUNS = _runs
 
 
 def venv_dir() -> Path:
-    if IS_WIN:
-        base = Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData' / 'Local'))
-    else:
-        base = Path.home() / 'Library' / 'Application Support'
-    return base / 'NS Port Builder' / 'venv'
+    """The build venv, under the portable data root (`NSPB_DATA_DIR`, see app_paths)."""
+    return app_paths.venv_dir()
 
 
 def venv_python() -> str:
@@ -309,9 +307,7 @@ def is_app_managed_python(py: str) -> bool:
     if _is_under_dir(p, venv_dir()):
         return True
     if IS_WIN:
-        local_app = Path(os.environ.get('LOCALAPPDATA', str(Path.home() / 'AppData' / 'Local')))
-        tools_root = local_app / 'NS Port Builder' / 'tools'
-        if _is_under_dir(p, tools_root):
+        if _is_under_dir(p, app_paths.tools_dir()):
             return True
     return False
 
@@ -411,7 +407,7 @@ def find_standalone_nsz(env: Mapping[str, str] | None = None) -> str | None:
 # ---------------------------------------------------------------- dotnet
 
 def find_dotnet() -> tuple[str, bool]:
-    cands = []
+    cands = [str(app_paths.dotnet_dir() / 'dotnet.exe')] if IS_WIN else []
     if IS_WIN:
         cands += [r'C:\Program Files\dotnet\dotnet.exe',
                   os.path.expandvars(r'%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe')]
@@ -544,7 +540,8 @@ def child_env(extra: dict[str, str] | None = None) -> dict[str, str]:
                 if d and (not meipass_norm or os.path.normcase(os.path.normpath(d)) != meipass_norm)]
     dirs = [sep.join(raw_dirs)]
     if IS_WIN:
-        dirs += [r'C:\Program Files\dotnet', os.path.expandvars(r'%LOCALAPPDATA%\Microsoft\dotnet')]
+        dirs += [r'C:\Program Files\dotnet', os.path.expandvars(r'%LOCALAPPDATA%\Microsoft\dotnet'),
+                 str(app_paths.dotnet_dir())]
     else:
         dirs += ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin']
     env['PATH'] = sep.join(d for d in dirs if d)
@@ -552,6 +549,17 @@ def child_env(extra: dict[str, str] | None = None) -> dict[str, str]:
         env['HOME'] = str(Path.home())
     env.setdefault('USER', os.environ.get('USERNAME') or os.environ.get('USER') or 'user')
     env.setdefault('DOTNET_CLI_HOME', env['HOME'])
+    # Keep the scratch space and the package caches the build tools create inside the portable
+    # data root too: pip's HTTP cache, NuGet's packages and the .NET CLI's first-run state all
+    # default to the user profile on C:, which is exactly what NSPB_DATA_DIR is meant to avoid.
+    tmp = app_paths.make_dir(app_paths.tmp_dir())
+    if tmp.is_dir():
+        for key in ('TMPDIR', 'TEMP', 'TMP'):
+            env[key] = str(tmp)
+    env.setdefault('PIP_CACHE_DIR', str(app_paths.data_root() / 'pip-cache'))
+    env.setdefault('NUGET_PACKAGES', str(app_paths.data_root() / 'nuget' / 'packages'))
+    if not env.get('DOTNET_CLI_HOME') or Path(env['DOTNET_CLI_HOME']) == Path(env.get('HOME', '')):
+        env['DOTNET_CLI_HOME'] = str(app_paths.data_root() / 'dotnet-home')
     # No first-run banner, no telemetry (issue #10's question): the deps panel runs `dotnet
     # --list-sdks` directly, outside the build script where the same two lines are set. The
     # telemetry call can hang the very first run on a network that cannot reach Microsoft.

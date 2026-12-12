@@ -135,23 +135,10 @@ class TestBuildSeedCache(unittest.TestCase):
         with mock.patch.dict(os.environ, {'DM_SEED_CACHE_DIR': str(self.root / 'custom_seeds')}):
             self.assertEqual(build_seed_cache.default_seed_root(), self.root / 'custom_seeds')
 
-        # 2. Platform defaults when env unset
-        with mock.patch.dict(os.environ, {}, clear=True):
-            win_app_data = str(self.root / 'win_app_data')
-            with mock.patch('sys.platform', 'win32'):
-                with mock.patch.dict(os.environ, {'LOCALAPPDATA': win_app_data}):
-                    p = build_seed_cache.default_seed_root()
-                    self.assertEqual(p, Path(win_app_data) / 'nxnative' / 'build-seeds')
-
-            with mock.patch('sys.platform', 'darwin'):
-                with mock.patch.object(Path, 'home', return_value=self.root / 'home'):
-                    p = build_seed_cache.default_seed_root()
-                    self.assertEqual(p, self.root / 'home' / 'Library' / 'Application Support' / 'nxnative' / 'build-seeds')
-
-            with mock.patch('sys.platform', 'linux'):
-                with mock.patch.dict(os.environ, {'XDG_DATA_HOME': str(self.root / 'data_home')}):
-                    p = build_seed_cache.default_seed_root()
-                    self.assertEqual(p, self.root / 'data_home' / 'nxnative' / 'build-seeds')
+        # 2. The launcher's portable data folder when the env is unset
+        with mock.patch.dict(os.environ, {'NSPB_DATA_DIR': str(self.root / 'portable')}):
+            p = build_seed_cache.default_seed_root()
+            self.assertEqual(p, self.root / 'portable' / 'nxnative' / 'build-seeds')
 
     def test_supports_build_seed_and_extract_msl(self):
         repo = self.root / 'repo'

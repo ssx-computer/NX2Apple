@@ -81,16 +81,33 @@ GIT_RELEASE_TAG = 'v2.56.0.windows.4'
 GIT_RELEASE_URL = f'https://github.com/git-for-windows/git/releases/download/{GIT_RELEASE_TAG}'
 
 
+def portable_root() -> Path:
+    """`<install>\\data`, the same root `nspb_qt.app_paths.data_root()` resolves.
+
+    Duplicated instead of imported: `shim.py` loads this file as a top-level module
+    (`import toolchain`) inside a generated `sitecustomize.py`, where the package-relative
+    import has nothing to resolve. Keep the two in step.
+    """
+    override = (os.environ.get('NSPB_DATA_DIR') or '').strip()
+    if override:
+        p = Path(os.path.expandvars(override)).expanduser()
+        return p if p.is_absolute() else (Path.cwd() / p)
+    if getattr(sys, 'frozen', False):
+        base = Path(sys.executable).resolve().parent
+    else:
+        meipass = getattr(sys, '_MEIPASS', None)
+        base = Path(meipass).resolve().parent if meipass else Path(__file__).resolve().parents[3]
+    return base / 'data'
+
+
 def tools_dir() -> Path:
     """Where the app installs the tools it downloads (LLVM, .NET, …).
 
-    `%LOCALAPPDATA%\\NS Port Builder\\tools`, deliberately not inside the app folder: the app ships
-    as a zip a user re-extracts for every update, so a toolchain unpacked next to the exe is lost
-    the moment they upgrade — 182 MB of LLVM, downloaded again on a slow connection. This folder
-    is also writable without administrator rights, which `_internal` under Program Files is not.
+    `<install>\\data\\tools` (see `nspb_qt/app_paths.py`): inside the checkout for a source run,
+    beside the executable for a packaged build. Set `NSPB_DATA_DIR` to move it, for example to a
+    drive with room for the 182 MB LLVM archive and the 300 MB .NET SDK.
     """
-    return Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData' / 'Local')) / \
-        'NS Port Builder' / 'tools'
+    return portable_root() / 'tools'
 
 
 def bundled_tools_dir() -> Path:
@@ -108,8 +125,7 @@ def bundled_tools_dir() -> Path:
 
 def git_dir() -> Path:
     """Where the app keeps its own PortableGit, if it downloaded one."""
-    return Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData' / 'Local')) / \
-        'NS Port Builder' / 'git'
+    return portable_root() / 'git'
 
 
 def git_exe() -> Path | None:
@@ -274,9 +290,8 @@ def no_window() -> dict:
 
 
 def config_path() -> Path:
-    """`toolchain.json` in the app's data folder (shared with the venv location)."""
-    base = Path(os.environ.get('LOCALAPPDATA') or (Path.home() / 'AppData' / 'Local'))
-    return base / 'NS Port Builder' / 'toolchain.json'
+    """`toolchain.json` in the portable data folder (shared with the venv location)."""
+    return portable_root() / 'toolchain.json'
 
 
 def save_config(key: str, value: str) -> Path:
@@ -696,6 +711,7 @@ def dotnet_dir() -> Path | None:
         if (own / 'dotnet.exe').is_file():
             cands.insert(0, own)
     cands.append(Path(os.environ.get('ProgramFiles', r'C:\Program Files')) / 'dotnet')
+    cands.append(portable_root() / 'dotnet')
     local = os.environ.get('LOCALAPPDATA')
     if local:
         cands.append(Path(local) / 'Microsoft' / 'dotnet')
@@ -856,8 +872,7 @@ def _sdk_candidates() -> list[Path]:
 
 
 def sdk_cache_dir() -> Path:
-    base = Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData' / 'Local'))
-    return base / 'NS Port Builder' / 'sdks'
+    return portable_root() / 'sdks'
 
 
 def _is_symlink_stub_bytes(raw: bytes) -> str | None:
@@ -1033,7 +1048,7 @@ def _sdk_junction_name(sdk: Path) -> str:
 
 def _spaceless_sdk_link_bases(path_cls: type[Path] = Path) -> list[Path]:
     """Candidate persistent parent folders for space-free ASCII SDK junctions on Windows."""
-    raw_bases: list[str] = [tempfile.gettempdir()]
+    raw_bases: list[str] = [str(portable_root() / 'tmp'), tempfile.gettempdir()]
     if _is_windows() or 'PUBLIC' in os.environ:
         pub = os.environ.get('PUBLIC', r'C:\Users\Public' if _is_windows() else '')
         if pub:
@@ -1522,7 +1537,7 @@ def ascii_temp_dir(prefix: str = 'nspb-'):
             return True
         except UnicodeEncodeError:
             return False
-    candidates = [tempfile.gettempdir()]
+    candidates = [str(portable_root() / 'tmp'), tempfile.gettempdir()]
     if os.name == 'nt' or 'PUBLIC' in os.environ:
         pub = os.environ.get('PUBLIC', r'C:\Users\Public' if os.name == 'nt' else '')
         if pub:
