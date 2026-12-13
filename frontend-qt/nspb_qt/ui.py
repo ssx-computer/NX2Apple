@@ -205,7 +205,7 @@ class MainWindow(QMainWindow):
         )
         self.m.ask_file = self._ask_metal_archive
         self.m.ask_sdk_archive = self._ask_sdk_archive
-        self.setWindowTitle(f'NX2Apple v{APP_VERSION}')
+        self.setWindowTitle(f'NX2Apple v{APP_VERSION} - FORK FOR IOS16')
         self.setWindowFlags(
             Qt.Window
             | Qt.FramelessWindowHint
@@ -271,6 +271,10 @@ class MainWindow(QMainWindow):
         # 1. Top Navigation Bar (64px, frameless with built-in Min/Max/Close & centered nav)
         self.top_bar = self._build_top_bar()
         root_col.addWidget(self.top_bar)
+
+        # 1b. Fork marker: this fork builds the iOS app for iOS 16 (upstream asks for 26).
+        self.fork_banner = self._build_fork_banner()
+        root_col.addWidget(self.fork_banner)
 
         # 2. Engine Sync / Failure Banner + Stale Shader Banner (below top bar)
         self.engine_banner = self._build_engine_banner()
@@ -390,6 +394,23 @@ class MainWindow(QMainWindow):
             return
         if self._current_page == 'settings':
             self._switch_page(self._last_main_page or 'library')
+
+    def _build_fork_banner(self) -> QFrame:
+        """A full-width strip under the title bar, so this build is never mistaken for upstream.
+
+        Upstream's Windows path targets iOS 26 (`dm/ios/project.yml`); this fork's
+        `IOS_DEPLOYMENT` is 16.0, and the strip says so on every page.
+        """
+        strip = QFrame()
+        strip.setObjectName('forkBanner')
+        strip.setFixedHeight(62)
+        lay = QHBoxLayout(strip)
+        lay.setContentsMargins(20, 0, 20, 0)
+        self.fork_label = QLabel('FORK FOR IOS16')
+        self.fork_label.setObjectName('forkBannerLabel')
+        self.fork_label.setAlignment(Qt.AlignCenter)
+        lay.addWidget(self.fork_label, 1)
+        return strip
 
     def _build_top_bar(self) -> TopBarFrame:
         bar = TopBarFrame()

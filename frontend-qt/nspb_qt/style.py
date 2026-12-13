@@ -279,6 +279,16 @@ QFrame#activityBar {{
     background: {SURFACE};
     border-top: 1px solid {HAIRLINE};
 }}
+QFrame#forkBanner {{
+    background: {ACCENT};
+    border: none;
+}}
+QLabel#forkBannerLabel {{
+    background: transparent;
+    color: {ACCENT_INK};
+    font-size: 30px;
+    font-weight: 900;
+}}
 QLabel {{
     background: transparent;
     color: {TEXT};
