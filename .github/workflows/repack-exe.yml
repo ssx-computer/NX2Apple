@@ -1,0 +1,41 @@
+# Re-publish one file from an existing Windows build artifact.
+#
+# The app's Python modules live in the PYZ inside NX2Apple.exe, so a source change in
+# frontend-qt/nspb_qt needs a rebuild of that exe. The full artifact is ~200 MB (PySide6), which is
+# slow to pull over a bad link; this workflow unpacks a finished run inside GitHub and re-uploads
+# only the exe. Dispatch it with inputs: run-id of the build-qt run.
+name: Repack exe
+
+on:
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: 'build-qt run id to copy NX2Apple.exe from'
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  exe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: NX2Apple-windows-x64
+          path: z
+          run-id: ${{ inputs.run-id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Unpack
+        run: |
+          set -euo pipefail
+          unzip -q z/NX2Apple-windows-x64.zip -d app
+          ls -l app/NX2Apple/NX2Apple.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NX2Apple-exe-fork16
+          path: app/NX2Apple/NX2Apple.exe
+          if-no-files-found: error
