@@ -10,9 +10,12 @@ process boundaries, where a function replacement cannot reach.
 """
 from __future__ import annotations
 
-#: Deployment target of the iOS app. `dm/ios/project.yml` says 26.0 (Metal 4), and the
-#: cross-compiled objects must agree with it or the linker warns about platform versions.
-IOS_DEPLOYMENT = '26.0'
+#: Deployment target of the iOS app. The Windows path builds for iOS 16: the pipeline is the
+#: same, but the app runs on any device with iOS/iPadOS 16 (iPhone 8 and later). `apple-m1` CPUs
+#: and `metal_ios_target 18.0` shader compilation still work on a 16.0 deployment.
+#: The upstream Mac app (`dm/ios/project.yml`) is 26.0; a Mac cannot reuse this app's binaries and
+#: vice versa. `toolchain.setting('ios_deployment')` overrides it from `toolchain.json`.
+IOS_DEPLOYMENT = '16.0'
 
 #: CPU the host is compiled for. Matches `dm/ios/project.yml` (`apple-m1`), the oldest supported
 #: chip (M1 iPad): provides LSE atomics without promising A15+ `I8MM` / `BF16` instructions that

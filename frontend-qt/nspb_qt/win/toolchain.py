@@ -34,7 +34,7 @@ from pathlib import Path
 # The package constants are duplicated rather than imported: `shim.py` loads this module from a
 # generated `sitecustomize.py`, where there is no package context, and a relative import would
 # fail there. `tests/test_win.py` asserts the two copies stay equal.
-IOS_DEPLOYMENT = '26.0'
+IOS_DEPLOYMENT = '16.0'
 ENV_TOOLCHAIN = 'NSPB_TOOLCHAIN_JSON'
 ENV_LLVM = 'NSPB_LLVM_DIR'
 ENV_SDK = 'NSPB_IOS_SDK'
@@ -1836,7 +1836,7 @@ def check_all(deep: bool = False, t=None) -> list[Probe]:
                              version=f'{ver} {build}'.strip(), pinned=SDK_PINNED))
         else:
             out.append(Probe('ios_sdk', 'iPhoneOS SDK', 'wrong',
-                             f'{sdk} is iOS {ver or "?"}; the app needs 26.0 or later (Metal 4)',
+                             f'{sdk} is iOS {ver or "?"}; the app needs iOS 16.0 or later',
                              pinned=SDK_PINNED, path=str(sdk), version=ver))
         want = os.environ.get(ENV_SDK_SHA)
         if want:

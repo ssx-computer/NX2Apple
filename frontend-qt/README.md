@@ -125,7 +125,7 @@ The upstream file is never edited, so the daily sync cannot conflict with this w
 | `xcodegen` + `xcodebuild` | LLVM clang per source file, linked by `ld64.lld` |
 | `Launcher.swift` (SwiftUI) | `win/ios/Launcher.m` (UIKit, same `dm_show_launcher` contract) |
 | `xcrun -sdk iphoneos metal` | Apple's **Metal Developer Tools for Windows**: `metal.exe` / `metallib.exe` |
-| `xcrun -sdk iphoneos clang` | LLVM-MinGW `clang.exe` with `-target arm64-apple-ios26.0 -isysroot <SDK>` |
+| `xcrun -sdk iphoneos clang` | LLVM-MinGW `clang.exe` with `-target arm64-apple-ios16.0 -isysroot <SDK>` |
 | `actool` asset catalog | loose PNGs named in `CFBundleIcons` (Pillow) |
 | `sips` / `plutil` | Pillow / `plistlib` |
 | Darwin compiler-rt (`@available`) | `win/ios/compat_rt.c`, linked only when LLVM has no `libclang_rt.ios.a` |
@@ -250,7 +250,7 @@ start-up, so children of children inherit an invisible console too.
 
 | check | what it proves |
 |---|---|
-| `probe_compile` | `clang -target arm64-apple-ios26.0 -isysroot <SDK> -c` writes a **0xfeedfacf** arm64 `MH_OBJECT` |
+| `probe_compile` | `clang -target arm64-apple-ios16.0 -isysroot <SDK> -c` writes a **0xfeedfacf** arm64 `MH_OBJECT` |
 | `probe_link` | `ld64.lld` links an arm64 **`MH_EXECUTE`** with `LC_BUILD_VERSION` platform 2 (iOS) |
 | `probe_metal` | `metal.exe` → `.air`, then `metallib.exe` → a non-empty `.metallib` |
 
@@ -269,6 +269,16 @@ from `argv[0]`. Copying `ld.lld.exe` to `ld64.lld.exe` gives the Mach-O linker, 
 that automatically (`toolchain.ensure_ld64_lld`). A build of LLD that was stripped down to ELF
 only is detected (`MachO` / `ld64.lld` strings absent) and reported instead of failing at link
 time.
+
+## iOS version
+
+The Windows build targets **iOS/iPadOS 16.0** (`nspb_qt/win/__init__.py`, `IOS_DEPLOYMENT`): the
+IPA's `MinimumOSVersion` is 16.0, and every object is compiled with
+`-target arm64-apple-ios16.0`, so the app runs on an iPhone 8 or later. The Mac app builds
+from `dm/ios/project.yml` (26.0); the two are separate packages and do not mix. To build for a
+different floor, put `"ios_deployment": "15.0"` in `data/toolchain.json`. A 15.0 floor also
+needs the UIKit launcher and the engine's Metal calls re-checked against iOS 15 (some newer
+APIs are unavailable there), which a 16.0 build does not.
 
 ## Known unsupported game types
 
@@ -312,14 +322,14 @@ and started the game on an iPhone. That test does not settle these risks
 for other games or for an unmodified checkout:
 
 1. **Shader libraries on the device.** They come from the Windows Metal compiler, not Xcode's.
-   They must load and render on iOS 26+ (`newLibraryWithURL`). `own_compilers.py` accepts a
+   They must load and render on iOS 16+ (`newLibraryWithURL`). `own_compilers.py` accepts a
    different compiler version, so the build will not fail — only a device run proves it.
 2. **The real rewritten modules.** Sections hundreds of MB, linked by `ld64.lld`, then signed by
    the sideloader.
 3. **The UIKit launcher.** `win/ios/Launcher.m` is a hand port of `Launcher.swift`. It honours
    `section` grouping, a toggle's `on`/`off` values, env-file locking and Reset, but no one has
    tapped through it on a device.
-4. **Icons without an asset catalog** on iOS 26.
+4. **Icons without an asset catalog** on iOS 16+.
 5. **Line endings.** The checkout must keep LF. The shader chain hashes source bytes, so a CRLF
    checkout breaks `dmsh_xlate --source-sha`. `.gitattributes` enforces this, but a ZIP download
    with autocrlf on can still break it.

@@ -74,9 +74,10 @@ class ToolchainDiscoveryTest(unittest.TestCase):
         self.env = mock.patch.dict(os.environ, {}, clear=False)
         self.env.start()
         for k in ('NSPB_LLVM_DIR', 'NSPB_IOS_SDK', 'NSPB_METAL_DIR', 'NSPB_TOOLCHAIN_JSON',
-                  'NSPB_IOS_SDK_SHA256', 'ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA'):
+                  'NSPB_IOS_SDK_SHA256', 'ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA', 'NSPB_DATA_DIR'):
             os.environ.pop(k, None)
         os.environ['LOCALAPPDATA'] = str(self.root / 'LocalAppData')
+        os.environ['NSPB_DATA_DIR'] = str(self.root / 'data')
 
     def tearDown(self) -> None:
         self.env.stop()
@@ -127,9 +128,10 @@ class Ld64Test(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.env = mock.patch.dict(os.environ, {}, clear=False)
         self.env.start()
-        for k in ('ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA'):
+        for k in ('ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA', 'NSPB_DATA_DIR'):
             os.environ.pop(k, None)
         os.environ['LOCALAPPDATA'] = str(self.root / 'local')
+        os.environ['NSPB_DATA_DIR'] = str(self.root / 'data')
 
     def tearDown(self) -> None:
         self.env.stop()
@@ -191,9 +193,10 @@ class SdkTest(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.env = mock.patch.dict(os.environ, {}, clear=False)
         self.env.start()
-        for k in ('NSPB_IOS_SDK', 'LOCALAPPDATA'):
+        for k in ('NSPB_IOS_SDK', 'LOCALAPPDATA', 'NSPB_DATA_DIR'):
             os.environ.pop(k, None)
         os.environ['LOCALAPPDATA'] = str(self.root / 'local')
+        os.environ['NSPB_DATA_DIR'] = str(self.root / 'data')
 
     def tearDown(self) -> None:
         self.env.stop()
@@ -257,7 +260,7 @@ class SdkTest(unittest.TestCase):
              mock.patch.object(tc.subprocess, 'run', side_effect=fake_run):
             ok, detail = tc.probe_metal(sdk27)
         self.assertTrue(ok, detail)
-        self.assertIn('air64-apple-ios26.0', seen_cmds[0])
+        self.assertIn('air64-apple-ios16.0', seen_cmds[0])
         self.assertNotIn('air64-apple-ios27.0', seen_cmds[0])
 
 
@@ -270,9 +273,10 @@ class CheckAllTest(unittest.TestCase):
         self.env = mock.patch.dict(os.environ, {}, clear=False)
         self.env.start()
         for k in ('NSPB_LLVM_DIR', 'NSPB_IOS_SDK', 'NSPB_METAL_DIR', 'NSPB_TOOLCHAIN_JSON',
-                  'ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA'):
+                  'ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA', 'NSPB_DATA_DIR'):
             os.environ.pop(k, None)
         os.environ['LOCALAPPDATA'] = str(self.root / 'local')
+        os.environ['NSPB_DATA_DIR'] = str(self.root / 'data')
         os.environ['ProgramFiles'] = str(self.root / 'PF')
         self.which = mock.patch.object(tc.shutil, 'which', return_value=None)
         self.which.start()
@@ -313,7 +317,7 @@ class CheckAllTest(unittest.TestCase):
         os.environ['NSPB_IOS_SDK'] = str(sdk)
         ids = {p.id: p for p in tc.check_all(deep=False)}
         self.assertEqual(ids['ios_sdk'].state, 'wrong')
-        self.assertIn('26.0', ids['ios_sdk'].detail)
+        self.assertIn('16.0', ids['ios_sdk'].detail)
 
     def test_deep_probes_run_only_with_tools(self) -> None:
         # nothing installed: no probe rows at all, rather than three failures
@@ -2025,7 +2029,13 @@ class ConstantParityTest(unittest.TestCase):
                 'print(toolchain.IOS_DEPLOYMENT)') % str(QT / 'nspb_qt' / 'win')
         r = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr[-600:])
-        self.assertEqual(r.stdout.strip(), '26.0')
+        self.assertEqual(r.stdout.strip(), '16.0')
+
+    def test_the_windows_path_targets_ios16(self) -> None:
+        """The Windows-built IPA must run on iOS/iPadOS 16; see nspb_qt/win/__init__.py."""
+        import nspb_qt.win as pkg
+        self.assertEqual(pkg.IOS_DEPLOYMENT, '16.0')
+        self.assertEqual(tc.IOS_DEPLOYMENT, '16.0')
 
 
 class PlatformIsolationTest(unittest.TestCase):
