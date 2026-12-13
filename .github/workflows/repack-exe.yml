@@ -34,7 +34,19 @@ jobs:
       - name: Unpack
         run: |
           set -euo pipefail
-          unzip -q z/NX2Apple-windows-x64.zip -d app
+          # The artifact was zipped on Windows, so entries use backslashes and unzip writes one
+          # flat file. Normalise them.
+          python3 - <<'PY'
+          import pathlib, zipfile
+          z = zipfile.ZipFile('z/NX2Apple-windows-x64.zip')
+          for n in z.namelist():
+              if n.endswith(('/', '\\')):
+                  continue
+              p = pathlib.Path('app', *n.replace('\\', '/').split('/'))
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_bytes(z.read(n))
+          print(len(z.namelist()), 'entries')
+          PY
           ls -l app/NX2Apple/NX2Apple.exe
 
       - uses: actions/upload-artifact@v4
