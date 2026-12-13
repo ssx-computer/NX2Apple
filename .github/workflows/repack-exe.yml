@@ -3,10 +3,13 @@
 # The app's Python modules live in the PYZ inside NX2Apple.exe, so a source change in
 # frontend-qt/nspb_qt needs a rebuild of that exe. The full artifact is ~200 MB (PySide6), which is
 # slow to pull over a bad link; this workflow unpacks a finished run inside GitHub and re-uploads
-# only the exe. Dispatch it with inputs: run-id of the build-qt run.
+# only the exe. It runs on a push here so it can be started from this branch, and takes the run id
+# to copy from as an input (default: the iOS 16 build).
 name: Repack exe
 
 on:
+  push:
+    branches: ['portable-data-dir']
   workflow_dispatch:
     inputs:
       run-id:
@@ -25,7 +28,7 @@ jobs:
         with:
           name: NX2Apple-windows-x64
           path: z
-          run-id: ${{ inputs.run-id }}
+          run-id: ${{ inputs.run-id || 49093994319 }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Unpack
